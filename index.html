@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9485f">
+<title>つきのひ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#fbf8f7; --card:#ffffff; --ink:#2b2326; --sub:#76696d; --line:#ece4e2;
+  --period:#d9485f; --period-soft:#f7d4da; --pred:#e8899a;
+  --ovu:#6b4fbf; --fertile:#e9e3fa; --pill:#1f8a85; --pill-soft:#d6efed;
+  --temp:#c2552f; --warn:#b4540a; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1b1719; --card:#262023; --ink:#f2ecee; --sub:#b3a6ab; --line:#3a3236;
+    --period:#ef6a7f; --period-soft:#5a2731; --pred:#c86b7c; --ovu:#a993ec; --fertile:#352d4d;
+    --pill:#4cc0b8; --pill-soft:#1e3e3c; --temp:#f08a62; --warn:#f0a35a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 6px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:18px;margin:0;letter-spacing:.05em}
+header .today{color:var(--sub);font-size:14px}
+main{max-width:560px;margin:0 auto;padding:4px 12px 96px}
+section.tab{display:none} section.tab.on{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin:10px 0;border:1px solid var(--line)}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--sub);font-weight:600}
+.big{font-size:28px;font-weight:700;line-height:1.2}
+.big small{font-size:15px;font-weight:500;color:var(--sub)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{font-size:14px;color:var(--sub)} .kv b{display:block;font-size:18px;color:var(--ink)}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer}
+button.primary{background:var(--period);border-color:var(--period);color:#fff;font-weight:600}
+button.pillbtn{background:var(--pill);border-color:var(--pill);color:#fff;font-weight:600}
+button.danger{color:#c0392b;border-color:#e3b5b0}
+button.small{padding:5px 12px;font-size:14px}
+button:disabled{opacity:.45}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;padding:9px 4px;font-size:14px;background:var(--bg)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--period);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 11px;font-size:14px;background:var(--bg)}
+.chips button.on{background:var(--period-soft);border-color:var(--period);font-weight:600}
+.note{font-size:13px;color:var(--sub);line-height:1.6}
+.alert{background:#fff4e5;border:1px solid #f3c98b;color:#7a4508;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
+@media (prefers-color-scheme: dark){.alert{background:#3a2a17;border-color:#7a5a2a;color:#f3d2a2}}
+
+/* bottom nav */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{border:0;background:none;border-radius:10px;padding:4px 6px;font-size:11px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px}
+nav button .ic{font-size:21px;line-height:1}
+nav button.on{color:var(--period);font-weight:700}
+
+/* calendar */
+.calhead{display:flex;justify-content:space-between;align-items:center}
+.calhead b{font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}
+.cal .wd{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+.cal .wd:first-child{color:#c0392b} .cal .wd:last-child{color:#2c6fb7}
+.cell{position:relative;aspect-ratio:1/1.12;border-radius:10px;background:var(--bg);border:1px solid transparent;font-size:14px;padding:3px 0 0;text-align:center;cursor:pointer;user-select:none}
+.cell.out{opacity:.35}
+.cell.today{border-color:var(--ink);font-weight:700}
+.cell.period{background:var(--period);color:#fff}
+.cell.pred{background:transparent;border:2px dashed var(--pred)}
+.cell.withdraw{background:transparent;border:2px dashed var(--pill)}
+.cell.fertile{background:var(--fertile)}
+.cell.ovu{background:var(--fertile);box-shadow:inset 0 0 0 2px var(--ovu)}
+.cell .marks{position:absolute;bottom:3px;left:0;right:0;display:flex;justify-content:center;gap:2px;font-size:9px;line-height:1}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.d-temp{background:var(--temp)} .d-memo{background:var(--sub)} .d-pill{background:var(--pill)}
+.cell.period .d-temp,.cell.period .d-memo,.cell.period .d-pill{box-shadow:0 0 0 1.5px #fff}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--sub);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* list */
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list th,table.list td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+table.list th{color:var(--sub);font-weight:600;font-size:13px}
+table.list td.num,table.list th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* chart */
+.chartwrap{position:relative}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 8px;border-radius:8px;white-space:nowrap;display:none;transform:translate(-50%,-110%)}
+svg text{fill:var(--sub);font-size:11px;font-family:inherit}
+
+/* dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:90vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .dh{position:sticky;top:0;background:var(--card);padding:14px 16px 8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:2}
+dialog .dh b{font-size:17px}
+dialog .db{padding:4px 16px 16px}
+dialog .df{position:sticky;bottom:0;background:var(--card);padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.pillcard{border-left:5px solid var(--pill)}
+.pillcard.ended{border-left-color:var(--line);opacity:.7}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--pill-soft);color:var(--ink)}
+.badge.brk{background:var(--period-soft)}
+.alert.danger-alert,.alert.red{background:#fdecec;border-color:#e8a0a0;color:#8a1c1c}
+@media (prefers-color-scheme: dark){.alert.danger-alert,.alert.red{background:#4a1f22;border-color:#8a3a3f;color:#f6c4c4}}
+#dDanger button.on{background:#fdecec;border-color:#c0392b}
+#dBtype button{font-size:13px}
+.miss{font-style:normal;color:#c0392b;font-weight:700;font-size:10px}
+.cell.period .miss{color:#fff}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:.92}
+</style>
+</head>
+<body>
+<header><h1>🌙 つきのひ</h1><span class="today" id="hdrToday"></span></header>
+<main>
+  <!-- ホーム -->
+  <section class="tab on" id="tab-home"></section>
+
+  <!-- カレンダー -->
+  <section class="tab" id="tab-cal">
+    <div class="card">
+      <div class="calhead">
+        <button class="small" id="calPrev">‹ 前月</button>
+        <b id="calTitle"></b>
+        <button class="small" id="calNext">次月 ›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--period)"></i>生理</span>
+        <span><i class="sw" style="border:2px dashed var(--pred)"></i>生理予定</span>
+        <span><i class="sw" style="background:var(--fertile);box-shadow:inset 0 0 0 2px var(--ovu)"></i>排卵予定</span>
+        <span><i class="sw" style="background:var(--fertile)"></i>妊娠しやすい時期</span>
+        <span><i class="sw" style="border:2px dashed var(--pill)"></i>休薬(出血予定)</span>
+        <span><i class="dot d-temp"></i>体温</span><span><i class="dot d-pill"></i>ピルを飲んだ</span><span><i class="miss">×</i>飲み忘れ</span><span><i class="dot d-memo"></i>メモ・体調</span><span>🏥来院日</span>
+      </div>
+      <p class="note">日付をタップすると、その日の記録を入力・修正できます。</p>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">これまでの生理</h2><button class="small primary" id="histAdd">＋ 過去の生理を追加</button></div>
+      <p class="note">何年前の分でもさかのぼって記録できます。記録は自分で消さない限りずっと残ります。</p>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <!-- 体温 -->
+  <section class="tab" id="tab-temp">
+    <div class="card">
+      <h2>基礎体温</h2>
+      <div class="seg" id="tempRange">
+        <button data-r="cycle" class="on">今の周期</button><button data-r="90">3か月</button><button data-r="180">6か月</button><button data-r="365">1年</button>
+      </div>
+      <div class="chartwrap" id="chartwrap"><svg id="chart" width="100%" height="260"></svg><div id="tip"></div></div>
+      <p class="note">ピンクの帯＝生理の日。点を押さえると日付と体温が出ます。</p>
+      <div class="row"><button class="primary" id="tempAddBtn">今日の体温を入力</button></div>
+    </div>
+    <div class="card">
+      <details><summary>数値で見る</summary><div id="tempTable"></div></details>
+    </div>
+  </section>
+
+  <!-- ピル -->
+  <section class="tab" id="tab-pill">
+    <div id="pillList"></div>
+    <div class="row" style="margin:10px 0"><button class="pillbtn" id="pillAddBtn">＋ 薬を登録</button></div>
+    <p class="note">服用日数と休薬日数から「今日は何日目か」「次の休薬はいつか」を計算します。<br>
+      ピル服用中は自動でピル用の画面になります（排卵予測と基礎体温は表示せず、休薬期間を出血予定として表示。服用中の出血は生理の周期に数えません）。<br>
+      飲み忘れ防止の通知は、アプリを開いている時だけ画面に出ます。確実に知らせてほしい場合は、スマホの「時計」アプリのアラームを併用してください。</p>
+  </section>
+
+  <!-- 設定 -->
+  <section class="tab" id="tab-set">
+    <div class="card">
+      <h2>予測の設定</h2>
+      <p class="note">記録が2回分以上たまると、自分の記録の平均（直近6周期）で予測します。それまでは下の値を使います。</p>
+      <div class="grid2">
+        <div><label>周期の日数</label><input type="number" id="setCycle" min="15" max="60"></div>
+        <div><label>生理の日数</label><input type="number" id="setPeriod" min="1" max="14"></div>
+      </div>
+      <label>排卵から次の生理までの日数（ふつう14）</label><input type="number" id="setLuteal" min="10" max="16">
+      <div class="row" style="margin-top:10px"><button id="setSave">保存</button></div>
+    </div>
+    <div class="card">
+      <h2>データの保存・引っ越し</h2>
+      <p class="note">データはこのスマホの中だけに保存され、ネットには送られません。<br>
+        Chromeの「サイトデータを削除」やアプリの削除で消えるので、ときどき書き出してGoogleドライブ等に保管してください。</p>
+      <p class="note" id="lastBackup"></p>
+      <div class="row">
+        <button class="primary" id="expJson">バックアップを書き出す</button>
+        <button id="expCsv">表(CSV)で書き出す</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="impBtn">バックアップから読み込む</button>
+        <input type="file" id="impFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="note">CSVはExcelで開ける形です（受診時の確認用）。読み込めるのは「バックアップ」(.json)だけです。</p>
+    </div>
+    <div class="card">
+      <h2>その他</h2>
+      <p class="note" id="persistNote"></p>
+      <div class="row"><button class="danger" id="wipe">全データを消す</button></div>
+      <p class="note">つきのひ v1.0（オフライン対応）</p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-t="home" class="on"><span class="ic">🏠</span>ホーム</button>
+  <button data-t="cal"><span class="ic">📅</span>カレンダー</button>
+  <button data-t="temp"><span class="ic">🌡️</span>体温</button>
+  <button data-t="pill"><span class="ic">💊</span>ピル</button>
+  <button data-t="set"><span class="ic">⚙️</span>設定</button>
+</nav>
+
+<!-- 1日の記録 -->
+<dialog id="dayDlg">
+  <div class="dh"><b id="dayTitle"></b><button class="small" data-close>閉じる</button></div>
+  <div class="db">
+    <div id="dModeNote" class="note" style="margin-top:8px"></div>
+    <div id="dPills"></div>
+    <label>出血</label>
+    <div class="seg" id="dFlow"><button data-v="0">なし</button><button data-v="1">少ない</button><button data-v="2">ふつう</button><button data-v="3">多い</button></div>
+    <div id="dBtypeBox"><label>出血の種類</label>
+      <div class="seg" id="dBtype"><button data-v="w">消退出血（休薬中の出血）</button><button data-v="i">不正出血</button></div></div>
+    <label>痛み</label>
+    <div class="seg" id="dPain"><button data-v="0">なし</button><button data-v="1">軽い</button><button data-v="2">中くらい</button><button data-v="3">強い</button></div>
+    <label id="dSymLabel">体調・気分（複数可）</label>
+    <div class="chips" id="dSym"></div>
+    <div id="dDangerBox">
+      <label>受診が必要な症状（あれば選ぶ）</label>
+      <div class="chips" id="dDanger"></div>
+      <div class="alert danger-alert" id="dDangerAlert">⚠ 血栓症の可能性があります。ピルを飲むのをやめ、<b>すぐに処方された病院に連絡するか、救急を受診</b>してください。</div>
+    </div>
+    <div id="dTempBox"><label>基礎体温（℃）</label>
+    <input type="number" id="dTemp" step="0.01" min="34" max="42" inputmode="decimal" placeholder="例 36.45"></div>
+    <label>メモ</label>
+    <textarea id="dMemo" placeholder="自由に"></textarea>
+  </div>
+  <div class="df"><button class="danger small" id="dayClear">この日の記録を消す</button><span style="flex:1"></span><button class="primary" id="daySave">保存</button></div>
+</dialog>
+
+<!-- 生理の開始・終了 -->
+<dialog id="perDlg">
+  <div class="dh"><b id="perTitle">生理を記録</b><button class="small" data-close>閉じる</button></div>
+  <div class="db">
+    <label>始まった日（過去の日付も選べます）</label><input type="date" id="pStart">
+    <label>終わった日（まだ続いていれば空のまま）</label><input type="date" id="pEnd">
+    <p class="note">間の日は「出血ふつう」で記録します（すでに入力してある日はそのまま）。量はカレンダーから1日ずつ直せます。<br>
+      過去の分を続けて入れるときは、保存のあと「＋ 過去の生理を追加」をもう一度押してください。</p>
+  </div>
+  <div class="df"><button class="primary" id="perSave">保存</button></div>
+</dialog>
+
+<!-- 薬 -->
+<dialog id="pillDlg">
+  <div class="dh"><b id="pillDlgTitle">薬を登録</b><button class="small" data-close>閉じる</button></div>
+  <div class="db">
+    <label>薬の名前</label><input id="fName" placeholder="例 ファボワール">
+    <label>病院</label><input id="fHosp" placeholder="例 ○○レディースクリニック">
+    <div class="grid2">
+      <div><label>飲み始めた日（1シート目の1錠目）</label><input type="date" id="fStart"></div>
+      <div><label>飲む時刻</label><input type="time" id="fTime" value="21:00"></div>
+    </div>
+    <label>飲み方</label>
+    <div class="chips" id="fPreset">
+      <button data-a="21" data-b="7">21日＋休薬7日</button>
+      <button data-a="24" data-b="4">24日＋休薬4日</button>
+      <button data-a="28" data-b="0">28日（休薬なし）</button>
+      <button data-a="120" data-b="4">連続（最長120日＋4日）</button>
+    </div>
+    <div class="grid2">
+      <div><label>服用日数</label><input type="number" id="fActive" min="1" max="365" value="21"></div>
+      <div><label>休薬日数</label><input type="number" id="fBreak" min="0" max="30" value="7"></div>
+    </div>
+    <p class="note">偽薬入りの28錠タイプは「21日＋休薬7日」（偽薬の期間を休薬として表示）。</p>
+    <label>次回の来院予定日</label><input type="date" id="fVisit">
+    <label>何シートごとに受診するか（1回にもらうシート数）</label><input type="number" id="fSheets" min="1" max="13" value="3">
+    <p class="note">最後のシート（3なら3・6・9…シート目）に入ると、ホームに「病院を予約しましょう」と出ます。来院予定日を入れると消えます。</p>
+    <label>飲むのをやめた日（やめた時だけ）</label><input type="date" id="fEnd">
+    <label>メモ</label><textarea id="fMemo" placeholder="処方日数・副作用など"></textarea>
+  </div>
+  <div class="df"><button class="danger small" id="pillDel">削除</button><span style="flex:1"></span><button class="pillbtn" id="pillSave">保存</button></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ============ データ ============ */
+const KEY = 'tsukihi-data-v1';
+// 服用していない時（生理・PMS寄り）
+const SYM_N = ['頭痛','腹痛','腰痛','胸の張り','むくみ','眠気','だるさ','イライラ','落ち込み','肌荒れ','食欲増','おりもの増'];
+// ピル服用中（副作用寄り）
+const SYM_P = ['吐き気','頭痛','胸の張り','むくみ','気分の落ち込み','眠気','だるさ','腹痛','肌荒れ','食欲増'];
+// ピル服用中：受診が必要な症状（血栓症のサイン）
+const DANGER = ['ふくらはぎの痛み・腫れ','激しい頭痛','胸の痛み','急な息切れ','見えにくい・チカチカする','舌のもつれ・手足のしびれ'];
+const BTYPE = {w:'消退出血', i:'不正出血'};
+const FLOW = ['なし','少ない','ふつう','多い'], PAIN = ['なし','軽い','中くらい','強い'];
+let D = load();
+
+function normalize(d){
+  d = d && typeof d === 'object' ? d : {};
+  d.version = 1;
+  d.days = d.days || {};
+  d.pills = Array.isArray(d.pills) ? d.pills : [];
+  d.settings = Object.assign({cycle:28, period:5, luteal:14}, d.settings || {});
+  d.meta = d.meta || {};
+  return d;
+}
+function load(){
+  try { const s = localStorage.getItem(KEY); if (s) return normalize(JSON.parse(s)); } catch(e){}
+  return normalize({});
+}
+// 保存は2か所（localStorage と IndexedDB の控え）。片方が消えても、もう片方から戻す
+const IDB = {
+  p: null,
+  open(){ return this.p ||= new Promise((res, rej) => {
+    if (!window.indexedDB) return rej('no idb');
+    const r = indexedDB.open('tsukihi', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }); },
+  async put(v){ try { const db = await this.open(); db.transaction('kv','readwrite').objectStore('kv').put(v, 'data'); } catch(e){} },
+  async get(){ try { const db = await this.open(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get('data'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e){ return null; } },
+};
+function save(){ const s = JSON.stringify(D); try { localStorage.setItem(KEY, s); } catch(e){} IDB.put(s); }
+function dayRec(s){ return D.days[s] || {}; }
+function setDay(s, rec){
+  const r = Object.assign({}, rec);
+  if (!r.flow) delete r.flow; if (!r.pain) delete r.pain;
+  if (!r.sym || !r.sym.length) delete r.sym;
+  if (!r.danger || !r.danger.length) delete r.danger;
+  if (!r.flow || !r.btype) delete r.btype;
+  if (r.temp == null || r.temp === '' || isNaN(r.temp)) delete r.temp;
+  if (!r.memo) delete r.memo;
+  if (r.pills){ for (const k in r.pills) if (!r.pills[k]) delete r.pills[k]; if (!Object.keys(r.pills).length) delete r.pills; }
+  if (Object.keys(r).length) D.days[s] = r; else delete D.days[s];
+}
+
+/* ============ 日付 ============ */
+const pad = n => String(n).padStart(2,'0');
+const WD = '日月火水木金土';
+function toNum(s){ const [y,m,d] = s.split('-').map(Number); return Date.UTC(y,m-1,d)/864e5; }
+function toStr(n){ const t = new Date(n*864e5); return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate()); }
+function todayStr(){ const t = new Date(); return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()); }
+const addDays = (s,k) => toStr(toNum(s)+k);
+const diff = (a,b) => toNum(b)-toNum(a);           // b - a（日）
+function fmt(s, wd=true){ const t = new Date(toNum(s)*864e5); return (t.getUTCMonth()+1)+'/'+t.getUTCDate()+(wd?'('+WD[t.getUTCDay()]+')':''); }
+function fmtY(s){ return s.slice(0,4)+'/'+fmt(s); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+
+/* ============ 計算 ============ */
+// 出血のある日を、2日以内の間隔ならつなげて1回の生理とみなす（ピル服用中の出血は生理に数えない）
+function periods(){
+  const ds = Object.keys(D.days).filter(k => D.days[k].flow > 0 && !pillOn(k)).sort();
+  const res = [];
+  for (const s of ds){
+    const last = res[res.length-1];
+    if (last && diff(last.end, s) <= 2) last.end = s; else res.push({start:s, end:s});
+  }
+  return res;
+}
+function stats(){
+  const ps = periods(), today = todayStr();
+  const cycles = [];
+  for (let i=1;i<ps.length;i++){
+    const c = diff(ps[i-1].start, ps[i].start);
+    if (c>=15 && c<=60 && !pillBetween(ps[i-1].start, ps[i].start)) cycles.push(c);   // 間にピル服用があれば周期に数えない
+  }
+  const rc = cycles.slice(-6);
+  const done = ps.filter(p => diff(p.end, today) >= 2);       // 終わった生理だけで日数を平均
+  const lens = done.slice(-6).map(p => diff(p.start,p.end)+1);
+  const last = ps[ps.length-1] || null;
+  // ピルをやめた後、まだ生理が来ていなければ「やめた翌日」を起点に予測する
+  let base = last ? last.start : null, baseEnd = last ? last.end : null, afterPill = false;
+  const ends = D.pills.filter(p => p.end && p.end < today).map(p => p.end).sort();
+  const pe = ends[ends.length-1];
+  if (pe && !pillOn(today) && (!base || pe >= base)){ base = addDays(pe,1); baseEnd = pe; afterPill = true; }
+  return {
+    ps, cycles, last, base, baseEnd, afterPill,
+    cycle: rc.length ? Math.round(avg(rc)) : +D.settings.cycle,
+    plen:  lens.length ? Math.round(avg(lens)) : +D.settings.period,
+    fromData: rc.length > 0,
+  };
+}
+// 出血の記録をすべて（ピル服用中も含めて）まとめる。履歴の表示用
+function bleeds(){
+  const ds = Object.keys(D.days).filter(k => D.days[k].flow > 0).sort();
+  const res = [];
+  for (const s of ds){
+    const last = res[res.length-1];
+    if (last && diff(last.end, s) <= 2) last.end = s; else res.push({start:s, end:s});
+  }
+  res.forEach(p => p.pill = pillOn(p.start));
+  return res;
+}
+function pillBetween(a, b){ return D.pills.some(p => p.start && p.start <= b && (!p.end || p.end >= a)); }
+function pillState(p, date){
+  if (!p.start || date < p.start) return null;
+  if (p.end && date > p.end) return null;
+  const a = +p.active || 1, b = +p.brk || 0, len = a + b, k = diff(p.start, date);
+  const pos = k % len, sheet = Math.floor(k/len)+1;
+  if (pos < a) return {phase:'active', day:pos+1, of:a, sheet, nextBreak: b ? addDays(date, a-pos) : null};
+  return {phase:'break', day:pos-a+1, of:b, sheet, resume: addDays(date, len-pos)};
+}
+function pillOn(date){ return D.pills.some(p => pillState(p, date)); }
+// 病院の予約のお知らせ：最後のシート（既定は3・6・9…シート目）に入ったら、来院予定日が入るまで出す
+function reserveDue(p, today){
+  const s = pillState(p, today); if (!s) return null;
+  const n = +p.sheets || 3;
+  if (s.sheet % n !== 0) return null;
+  if (p.visit && p.visit >= today) return null;      // 予約済み（来院予定日が先にある）
+  if (p.ackSheet === s.sheet) return null;           // 「予約した」を押した
+  return s;
+}
+// 「飲んだ」を初めて記録した日（これより前は飲み忘れに数えない）
+function firstTaken(p){ return Object.keys(D.days).filter(d => D.days[d].pills && D.days[d].pills[p.id]).sort()[0] || null; }
+function usesTaken(p){ return !!firstTaken(p); }
+function isMissed(p, d, ft){ const x = pillState(p,d); return !!(x && x.phase==='active' && ft && d >= ft && !(dayRec(d).pills?.[p.id])); }
+// 直近30日の服用日のうち、飲んだ記録がある日数（記録を始めた日以降）
+function adherence(p, today){
+  const ft = firstTaken(p); let need = 0, got = 0;
+  if (!ft) return {need, got};
+  for (let k=1;k<=30;k++){ const d = addDays(today,-k), x = pillState(p,d); if (x && x.phase==='active' && d >= ft){ need++; if (dayRec(d).pills?.[p.id]) got++; } }
+  return {need, got};
+}
+
+// 予測（カレンダー表示用）：日付→種類
+function predictions(st){
+  const map = {}; const today = todayStr();
+  if (st.base){
+    const L = +D.settings.luteal || 14;
+    for (let k=1;k<=13;k++){
+      const s = addDays(st.base, st.cycle*k);
+      if (s < today) continue;   // 予定日を過ぎた回は表示しない（ホームで「○日すぎています」と出す）
+      for (let i=0;i<st.plen;i++){
+        const d = addDays(s, i);
+        if (d >= today && d > st.baseEnd && !pillOn(d) && !(D.days[d]?.flow>0)) map[d] = 'pred';
+      }
+      const ov = addDays(s, -L);
+      if (ov > st.baseEnd){
+        for (let i=-5;i<=1;i++){ const d = addDays(ov,i); if (d > st.baseEnd && !pillOn(d) && !map[d]) map[d] = 'fertile'; }
+        if (!pillOn(ov)) map[ov] = 'ovu';
+      }
+    }
+  }
+  return map;
+}
+function nextInfo(st){
+  const today = todayStr();
+  if (!st.base) return null;
+  let next = addDays(st.base, st.cycle);
+  const overdue = next < today ? diff(next, today) : 0;
+  const L = +D.settings.luteal || 14;
+  let ov = addDays(next, -L);
+  if (ov < today){ ov = addDays(next, st.cycle - L); }
+  return {next, overdue, ov, cycleDay: diff(st.base, today)+1};
+}
+
+/* ============ 共通UI ============ */
+const $ = id => document.getElementById(id);
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('on'), 1800); }
+document.querySelectorAll('dialog [data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+function segInit(el, cb){ el.querySelectorAll('button').forEach(b => b.onclick = () => { segSet(el, b.dataset.v); cb && cb(b.dataset.v); }); }
+function segSet(el, v){ el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v == v)); }
+function segGet(el){ const b = el.querySelector('button.on'); return b ? +b.dataset.v : 0; }
+
+let curTab = 'home';
+$('nav').querySelectorAll('button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+function showTab(t){
+  curTab = t;
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-'+t));
+  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  renderAll(); window.scrollTo(0,0);
+}
+function renderAll(){
+  const t = todayStr(); $('hdrToday').textContent = t.slice(0,4)+'年'+fmt(t);
+  const pm = pillOn(t);
+  $('nav').querySelector('[data-t="temp"]').style.display = pm ? 'none' : '';   // ピル服用中は体温タブを隠す
+  if (pm && curTab === 'temp') curTab = 'home';
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-'+curTab));
+  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === curTab));
+  if (curTab==='home') renderHome();
+  if (curTab==='cal') renderCal();
+  if (curTab==='temp') renderTemp();
+  if (curTab==='pill') renderPills();
+  if (curTab==='set') renderSettings();
+}
+
+/* ============ ホーム ============ */
+function renderHome(){
+  const st = stats(), ni = nextInfo(st), today = todayStr(), rec = dayRec(today);
+  const onPill = D.pills.filter(p => pillState(p, today));
+  const pm = onPill.length > 0;
+  let h = '';
+
+  // 受診が必要な症状（直近3日）
+  for (let k=0;k<3;k++){
+    const d = addDays(today,-k), r = dayRec(d);
+    if (r.danger){ h += `<div class="alert red">⚠ ${fmt(d)}に「${r.danger.map(esc).join('・')}」を記録しています。血栓症の可能性があるため、ピルをやめて<b>すぐに病院に連絡</b>してください。</div>`; break; }
+  }
+  // 病院の予約
+  for (const p of onPill){
+    const s = reserveDue(p, today);
+    if (s) h += `<div class="alert">📅 <b>${esc(p.name||'ピル')}</b>が${s.sheet}シート目に入りました。<b>病院の予約</b>をしましょう${p.hosp ? '（'+esc(p.hosp)+'）' : ''}。
+      <div class="row" style="margin-top:8px"><button class="small pillbtn" data-resv="${p.id}">予約した（来院日を入れる）</button></div></div>`;
+  }
+  // ピル飲み忘れ
+  const now = new Date(), hm = pad(now.getHours())+':'+pad(now.getMinutes());
+  for (const p of onPill){
+    const s = pillState(p, today);
+    if (s.phase==='active' && !(rec.pills && rec.pills[p.id]) && p.time && hm >= p.time)
+      h += `<div class="alert">⏰ <b>${esc(p.name||'ピル')}</b>（${esc(p.time)}）をまだ飲んでいません　<button class="small pillbtn" data-take="${p.id}">飲んだ</button></div>`;
+  }
+  // バックアップ促し
+  if (Object.keys(D.days).length >= 10){
+    const lb = D.meta.lastBackup;
+    if (!lb || diff(lb, today) >= 30) h += `<div class="alert">💾 ${lb ? '前回のバックアップから'+diff(lb,today)+'日たちました' : 'まだバックアップしていません'}。設定タブから書き出しておくと安心です。</div>`;
+  }
+
+  if (pm){
+    /* ---- ピル服用中 ---- */
+    for (const p of onPill){
+      const s = pillState(p, today), taken = rec.pills && rec.pills[p.id];
+      h += `<div class="card pillcard"><h2>いま（💊 ${esc(p.name||'ピル')}）</h2>`;
+      h += s.phase==='active'
+        ? `<div class="big">服用 ${s.day}日目 <small>／${s.of}日　${s.sheet}シート目</small></div>`
+        : `<div class="big">休薬 ${s.day}日目 <small>／${s.of}日</small></div><p class="kv">${fmt(s.resume)}から次のシート</p>`;
+      h += `<div class="row" style="margin-top:12px">`;
+      if (s.phase==='active') h += taken ? `<button data-untake="${p.id}">✓ 今日は飲んだ（取り消す）</button>` : `<button class="pillbtn" data-take="${p.id}">今日の分を飲んだ</button>`;
+      h += `<button class="hToday">今日の記録</button></div></div>`;
+
+      const a = adherence(p, today);
+      h += `<div class="card"><h2>予定</h2><div class="grid2">`;
+      if (s.phase==='active' && s.nextBreak) h += `<div class="kv">次の休薬（出血予定）<b>${fmt(s.nextBreak)}〜${fmt(addDays(s.nextBreak, +p.brk-1))}</b></div>`;
+      if (s.phase==='break') h += `<div class="kv">次のシート<b>${fmt(s.resume)}</b></div>`;
+      if (s.phase==='active' && !s.nextBreak) h += `<div class="kv">休薬<b>なし（連続服用）</b></div>`;
+      h += p.visit && p.visit >= today
+        ? `<div class="kv">次回の来院<b>${fmt(p.visit)}</b>あと${diff(today,p.visit)}日</div>`
+        : `<div class="kv">次回の来院<b>${p.visit ? '<span style="color:var(--warn);font-size:15px">日付を更新</span>' : '未登録'}</b></div>`;
+      h += `<div class="kv">飲む時刻<b>${esc(p.time||'－')}</b></div>`;
+      if (a.need && usesTaken(p)) h += `<div class="kv">飲み忘れ（直近30日）<b>${a.need - a.got}回</b></div>`;
+      if (p.hosp) h += `<div class="kv" style="grid-column:1/-1">病院<b style="font-size:15px">${esc(p.hosp)}</b></div>`;
+      h += `</div><p class="note">ピル服用中は、排卵予測と基礎体温は表示しません。この期間の出血は生理の周期の計算に入れません。</p></div>`;
+    }
+  } else {
+    /* ---- 服用していない時 ---- */
+    h += '<div class="card">';
+    const inPeriod = st.last && diff(st.last.end, today) <= 1 && st.last.end <= today && st.last.start <= today && diff(st.last.start,today) < 14;
+    if (!st.base){
+      h += `<h2>はじめに</h2><p>直近の生理の<b>始まった日</b>を記録すると、次の生理の予定日を計算します。</p><p class="note">ピルを飲んでいる場合は「ピル」タブで薬を登録してください。</p>`;
+    } else if (inPeriod){
+      h += `<h2>いま</h2><div class="big">生理 ${diff(st.last.start,today)+1}日目 <small>${fmt(st.last.start)}から</small></div>`;
+    } else if (st.afterPill){
+      h += `<h2>いま</h2><div class="big">ピルをやめて ${ni.cycleDay}日目</div>`;
+      h += `<p class="kv">${ni.overdue ? '目安（'+fmt(ni.next)+'）をすぎています' : '次の生理の目安：'+fmt(ni.next)+'ごろ'}</p><p class="note">やめた後しばらくは周期が乱れやすく、予測はずれやすくなります。</p>`;
+    } else {
+      h += `<h2>いま</h2><div class="big">周期 ${ni.cycleDay}日目</div>`;
+      if (ni.overdue) h += `<p class="kv" style="color:var(--warn)">予定日（${fmt(ni.next)}）から${ni.overdue}日すぎています</p>`;
+      else h += `<p class="kv">次の生理まで あと<b style="display:inline;font-size:20px">${diff(today,ni.next)}</b>日（${fmt(ni.next)}ごろ）</p>`;
+    }
+    h += `<div class="row" style="margin-top:12px">`;
+    if (inPeriod) h += `<button class="primary" id="hEnd">終わった日を記録</button>`;
+    h += `<button class="${inPeriod?'':'primary'}" id="hStart">生理が始まった</button><button class="hToday">今日の記録</button></div></div>`;
+
+    if (st.base){
+      h += `<div class="card"><h2>予定</h2><div class="grid2">`;
+      h += `<div class="kv">次の生理<b>${fmt(ni.next)}</b></div>`;
+      h += `<div class="kv">排卵予定日<b>${fmt(ni.ov)}</b></div>`;
+      h += `<div class="kv">平均周期<b>${st.cycle}日</b></div><div class="kv">生理の日数<b>${st.plen}日</b></div></div>`;
+      h += `<p class="note">${st.fromData ? `直近${Math.min(st.cycles.length,6)}周期の記録の平均` : '記録がまだ少ないため設定値（'+D.settings.cycle+'日周期）'}で計算。予測はあくまで目安で、避妊には使えません。</p></div>`;
+    }
+    h += `<div class="card"><h2>今日の基礎体温</h2><div class="row">
+      <input type="number" id="hTemp" step="0.01" min="34" max="42" inputmode="decimal" placeholder="36.45" style="flex:1" value="${rec.temp ?? ''}">
+      <button class="primary" id="hTempSave">保存</button></div></div>`;
+  }
+  $('tab-home').innerHTML = h;
+
+  if ($('hStart')) $('hStart').onclick = () => openPeriod(today, '');
+  if ($('hEnd')) $('hEnd').onclick = () => openPeriod(st.last.start, today);
+  document.querySelectorAll('#tab-home .hToday').forEach(b => b.onclick = () => openDay(today));
+  if ($('hTempSave')) $('hTempSave').onclick = () => {
+    const v = parseFloat($('hTemp').value);
+    if (isNaN(v) || v < 34 || v > 42){ toast('体温を入れてください'); return; }
+    const r = dayRec(today); r.temp = Math.round(v*100)/100; setDay(today, r); save(); toast('保存しました'); renderHome();
+  };
+  document.querySelectorAll('#tab-home [data-resv]').forEach(b => b.onclick = () => openPill(b.dataset.resv, true));
+  document.querySelectorAll('#tab-home [data-take]').forEach(b => b.onclick = () => setTaken(today, b.dataset.take, true));
+  document.querySelectorAll('#tab-home [data-untake]').forEach(b => b.onclick = () => setTaken(today, b.dataset.untake, false));
+}
+function setTaken(date, id, v){
+  const r = dayRec(date); r.pills = Object.assign({}, r.pills); r.pills[id] = v; setDay(date, r); save();
+  toast(v ? '記録しました' : '取り消しました'); renderAll();
+}
+
+/* ============ 生理の開始・終了 ============ */
+let perEdit = null;   // 直すときの元の期間 {start,end}
+function openPeriod(start, end, edit){
+  perEdit = edit || null;
+  $('perTitle').textContent = edit ? '生理の記録を直す' : '生理を記録';
+  $('pStart').value = start; $('pEnd').value = end;
+  $('pStart').max = $('pEnd').max = todayStr();
+  $('perDlg').showModal();
+}
+$('histAdd').onclick = () => openPeriod('', '');
+$('perSave').onclick = () => {
+  const s = $('pStart').value, e = $('pEnd').value, today = todayStr();
+  if (!s){ toast('始まった日を入れてください'); return; }
+  if (s > today || (e && e > today)){ toast('未来の日付は入れられません'); return; }
+  if (e && e < s){ toast('終わった日が始まった日より前です'); return; }
+  if (e && diff(s,e) > 20){ toast('期間が長すぎます（21日以上）'); return; }
+  const last = e || s;
+  // 直す場合：新しい期間から外れた日の「出血」だけ外す（体温・メモなどは残す）
+  if (perEdit){
+    for (let d = perEdit.start; d <= perEdit.end; d = addDays(d,1))
+      if (d < s || d > last){ const r = dayRec(d); delete r.flow; delete r.btype; setDay(d, r); }
+  }
+  for (let d = s; d <= last; d = addDays(d,1)){ const r = dayRec(d); if (!r.flow){ r.flow = 2; setDay(d, r); } }
+  save(); $('perDlg').close(); toast('記録しました'); renderAll();
+};
+
+/* ============ 1日の記録 ============ */
+let dayCur = null;
+let dayPM = false;     // その日がピル服用中か（服用中なら項目を切り替える）
+segInit($('dFlow'), v => { if (dayPM) $('dBtypeBox').style.display = +v ? '' : 'none'; });
+segInit($('dPain'));
+$('dBtype').querySelectorAll('button').forEach(b => b.onclick = () => segSet($('dBtype'), b.dataset.v));
+function chips(el, list, on){
+  el.innerHTML = list.map(s => `<button type="button" data-s="${esc(s)}" class="${on.includes(s)?'on':''}">${esc(s)}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { b.classList.toggle('on'); dangerCheck(); });
+}
+function dangerCheck(){ $('dDangerAlert').style.display = $('dDanger').querySelector('button.on') ? '' : 'none'; }
+function openDay(s){
+  dayCur = s; const r = dayRec(s);
+  $('dayTitle').textContent = fmtY(s) + (s === todayStr() ? '　今日' : '');
+  const pst = D.pills.map(p => [p, pillState(p, s)]).filter(x => x[1]);
+  dayPM = pst.length > 0;
+  const show = (id, v) => $(id).style.display = v ? '' : 'none';
+
+  segSet($('dFlow'), r.flow||0); segSet($('dPain'), r.pain||0);
+  // 体調：今のモードの項目＋前に記録した項目（消えないように）
+  const base = dayPM ? SYM_P : SYM_N, sym = r.sym || [];
+  chips($('dSym'), base.concat(sym.filter(x => !base.includes(x))), sym);
+  $('dSymLabel').textContent = dayPM ? '体調・副作用（複数可）' : '体調・気分（複数可）';
+  $('dMemo').value = r.memo || '';
+
+  if (dayPM){
+    const brk = pst.some(x => x[1].phase === 'break');
+    $('dModeNote').innerHTML = '💊 ' + pst.map(([p,x]) => `${esc(p.name||'ピル')}：${x.phase==='active' ? '服用'+x.day+'日目' : '休薬'+x.day+'日目'}`).join('　');
+    const act = pst.filter(x => x[1].phase === 'active');
+    $('dPills').innerHTML = act.map(([p]) =>
+      `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin:8px 0"><input type="checkbox" style="width:22px;height:22px" data-pid="${p.id}" ${r.pills&&r.pills[p.id]?'checked':''}> ${esc(p.name||'ピル')} を飲んだ${p.time?'（'+esc(p.time)+'）':''}</label>`).join('');
+    segSet($('dBtype'), r.btype || (brk ? 'w' : 'i'));
+    show('dBtypeBox', r.flow > 0);
+    chips($('dDanger'), DANGER, r.danger || []); dangerCheck();
+    show('dDangerBox', true); show('dTempBox', false);
+  } else {
+    $('dModeNote').innerHTML = ''; $('dPills').innerHTML = '';
+    show('dBtypeBox', false); show('dDangerBox', false); show('dTempBox', true);
+    $('dTemp').value = r.temp ?? '';
+  }
+  $('dayDlg').showModal();
+}
+$('daySave').onclick = () => {
+  const old = dayRec(dayCur), pills = Object.assign({}, old.pills);
+  let temp = old.temp ?? null;                 // ピル服用中は体温欄を出さないので、前の値をそのまま残す
+  if (!dayPM){
+    const t = $('dTemp').value.trim(), tv = parseFloat(t);
+    if (t && (isNaN(tv) || tv < 34 || tv > 42)){ toast('体温の値を確認してください'); return; }
+    temp = t ? Math.round(tv*100)/100 : null;
+  }
+  $('dPills').querySelectorAll('input[data-pid]').forEach(c => pills[c.dataset.pid] = c.checked);
+  const flow = segGet($('dFlow'));
+  const bt = $('dBtype').querySelector('button.on');
+  setDay(dayCur, {
+    flow, pain: segGet($('dPain')),
+    btype: dayPM && flow ? (bt ? bt.dataset.v : 'i') : old.btype,
+    sym: [...$('dSym').querySelectorAll('button.on')].map(b => b.dataset.s),
+    danger: dayPM ? [...$('dDanger').querySelectorAll('button.on')].map(b => b.dataset.s) : old.danger,
+    temp, memo: $('dMemo').value.trim(), pills,
+  });
+  save(); $('dayDlg').close(); toast('保存しました'); renderAll();
+};
+$('dayClear').onclick = () => {
+  if (!confirm(fmtY(dayCur)+' の記録をすべて消しますか？')) return;
+  delete D.days[dayCur]; save(); $('dayDlg').close(); toast('消しました'); renderAll();
+};
+
+/* ============ カレンダー ============ */
+let calY, calM; { const t = new Date(); calY = t.getFullYear(); calM = t.getMonth(); }
+$('calPrev').onclick = () => { calM--; if (calM<0){calM=11;calY--;} renderCal(); };
+$('calNext').onclick = () => { calM++; if (calM>11){calM=0;calY++;} renderCal(); };
+function renderCal(){
+  const st = stats(), pred = predictions(st), today = todayStr(), fts = D.pills.map(firstTaken);
+  $('calTitle').textContent = `${calY}年${calM+1}月`;
+  const first = `${calY}-${pad(calM+1)}-01`, dow = new Date(calY, calM, 1).getDay();
+  let h = [...WD].map(w => `<div class="wd">${w}</div>`).join('');
+  const start = addDays(first, -dow);
+  const nCells = Math.ceil((dow + new Date(calY, calM+1, 0).getDate()) / 7) * 7;
+  for (let i=0;i<nCells;i++){
+    const d = addDays(start, i), r = dayRec(d), cls = ['cell'];
+    if (+d.slice(5,7) !== calM+1) cls.push('out');
+    if (d === today) cls.push('today');
+    if (r.flow > 0) cls.push('period');
+    else {
+      const brk = D.pills.some(p => { const x = pillState(p,d); return x && x.phase==='break'; });
+      if (brk) cls.push('withdraw'); else if (pred[d]) cls.push(pred[d]);
+    }
+    let m = '';
+    if (r.temp != null) m += '<i class="dot d-temp"></i>';
+    if (r.pills) m += '<i class="dot d-pill"></i>';
+    else if (d < today && D.pills.some((p, j) => isMissed(p, d, fts[j]))) m += '<i class="miss">×</i>';
+    if (r.danger) m += '⚠';
+    if (r.memo || r.sym || r.pain) m += '<i class="dot d-memo"></i>';
+    if (D.pills.some(p => p.visit === d)) m += '🏥';
+    h += `<div class="${cls.join(' ')}" data-d="${d}">${+d.slice(8)}<div class="marks">${m}</div></div>`;
+  }
+  $('cal').innerHTML = h;
+  $('cal').querySelectorAll('.cell').forEach(c => c.onclick = () => openDay(c.dataset.d));
+
+  // 履歴（ピル服用中の出血も含めて、すべて残して表示する）
+  const ps = bleeds().reverse();
+  if (!ps.length){ $('history').innerHTML = '<p class="note">まだ記録がありません。</p>'; return; }
+  let t = `<p class="note">全${ps.length}回分</p><table class="list"><tr><th>始まった日〜終わった日</th><th class="num">日数</th><th class="num">周期</th><th></th></tr>`;
+  ps.forEach((p, i) => {
+    let cyc = '－';
+    if (p.pill) cyc = '<span class="badge">ピル中</span>';
+    else { const prev = ps.slice(i+1).find(x => !x.pill); if (prev && !pillBetween(prev.start, p.start)) cyc = diff(prev.start, p.start)+'日'; }
+    t += `<tr><td>${fmtY(p.start)}${p.end > p.start ? '〜'+fmt(p.end,false) : ''}</td><td class="num">${diff(p.start,p.end)+1}日</td><td class="num">${cyc}</td>
+      <td class="num" style="white-space:nowrap"><button class="small" data-edit="${p.start}|${p.end}">直す</button> <button class="small danger" data-del="${p.start}|${p.end}">削除</button></td></tr>`;
+  });
+  t += '</table><p class="note">「周期」＝前回の開始日からの日数。ピル服用中の出血は周期の計算に入れません。</p>';
+  $('history').innerHTML = t;
+  $('history').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const [s,e] = b.dataset.edit.split('|'); openPeriod(s, e, {start:s, end:e});
+  });
+  $('history').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const [s,e] = b.dataset.del.split('|');
+    if (!confirm(`${fmtY(s)}〜${fmt(e)} の生理の記録（出血）を消しますか？\n体温やメモは残ります。`)) return;
+    for (let d=s; d<=e; d=addDays(d,1)){ const r = dayRec(d); delete r.flow; delete r.btype; setDay(d, r); }
+    save(); renderCal(); toast('消しました');
+  });
+}
+
+/* ============ 基礎体温グラフ ============ */
+let tempRange = 'cycle';
+$('tempRange').querySelectorAll('button').forEach(b => b.onclick = () => {
+  tempRange = b.dataset.r; $('tempRange').querySelectorAll('button').forEach(x => x.classList.toggle('on', x===b)); renderTemp();
+});
+$('tempAddBtn').onclick = () => openDay(todayStr());
+window.addEventListener('resize', () => { if (curTab==='temp') renderTemp(); });
+function renderTemp(){
+  const st = stats(), today = todayStr();
+  let from;
+  if (tempRange === 'cycle') from = st.last && diff(st.last.start, today) < 60 ? st.last.start : addDays(today, -34);
+  else from = addDays(today, -(+tempRange) + 1);
+  let to = today;
+  if (tempRange === 'cycle'){ const ni = nextInfo(st); if (ni && !ni.overdue && ni.next > today) to = addDays(ni.next, -1); }
+  const pts = Object.keys(D.days).filter(d => d >= from && d <= to && D.days[d].temp != null).sort().map(d => ({d, v:D.days[d].temp}));
+
+  const svg = $('chart'), W = $('chartwrap').clientWidth || 320, H = 260;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const css = getComputedStyle(document.documentElement);
+  const C = n => css.getPropertyValue(n).trim();
+  const ml = 40, mr = 10, mt = 12, mb = 28, pw = W-ml-mr, ph = H-mt-mb;
+  const x0 = toNum(from), x1 = Math.max(toNum(to), x0+1);
+  const X = d => ml + (toNum(d)-x0)/(x1-x0)*pw;
+  let lo = 36.0, hi = 37.0;
+  if (pts.length){ lo = Math.min(...pts.map(p=>p.v)); hi = Math.max(...pts.map(p=>p.v)); }
+  lo = Math.floor((lo-0.1)*10)/10; hi = Math.ceil((hi+0.1)*10)/10;
+  if (hi-lo < 0.6){ const m = (hi+lo)/2; lo = Math.floor((m-0.3)*10)/10; hi = Math.ceil((m+0.3)*10)/10; }
+  const Y = v => mt + (hi-v)/(hi-lo)*ph;
+  let s = '';
+  // 生理の帯
+  for (const p of st.ps){
+    if (p.end < from || p.start > to) continue;
+    const a = p.start < from ? from : p.start, b = p.end > to ? to : p.end;
+    const xa = X(a) - pw/(x1-x0)/2, xb = X(b) + pw/(x1-x0)/2;
+    s += `<rect x="${Math.max(ml,xa)}" y="${mt}" width="${Math.min(ml+pw,xb)-Math.max(ml,xa)}" height="${ph}" fill="${C('--period-soft')}" opacity=".8"/>`;
+  }
+  // 目盛
+  const stepY = (hi-lo) > 1.2 ? 0.2 : 0.1;
+  for (let v = lo; v <= hi+1e-9; v = Math.round((v+stepY)*100)/100){
+    const y = Y(v), major = Math.abs(v*10 % 5) < 1e-6 || Math.abs(v*10 % 5 - 5) < 1e-6;
+    s += `<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" stroke="${C('--line')}" stroke-width="${major?1:.6}"/>`;
+    s += `<text x="${ml-6}" y="${y+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+  }
+  const span = x1-x0, stepX = span <= 40 ? 7 : span <= 100 ? 14 : span <= 200 ? 30 : 60;
+  for (let n = x0; n <= x1; n += stepX){
+    const d = toStr(n), x = X(d);
+    s += `<text x="${x}" y="${H-8}" text-anchor="middle">${fmt(d,false)}</text>`;
+  }
+  s += `<line x1="${ml}" x2="${ml+pw}" y1="${mt+ph}" y2="${mt+ph}" stroke="${C('--sub')}" stroke-width="1"/>`;
+  // 線（4日以上あいたら切る）
+  if (pts.length){
+    let path = '';
+    pts.forEach((p,i) => { path += (i && diff(pts[i-1].d, p.d) <= 3 ? 'L' : 'M') + X(p.d).toFixed(1)+','+Y(p.v).toFixed(1); });
+    s += `<path d="${path}" fill="none" stroke="${C('--temp')}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for (const p of pts) s += `<circle cx="${X(p.d)}" cy="${Y(p.v)}" r="4" fill="${C('--temp')}" stroke="${C('--card')}" stroke-width="2"/>`;
+  } else {
+    s += `<text x="${ml+pw/2}" y="${mt+ph/2}" text-anchor="middle" style="font-size:14px">この期間の体温の記録はまだありません</text>`;
+  }
+  s += `<line id="xh" x1="0" x2="0" y1="${mt}" y2="${mt+ph}" stroke="${C('--sub')}" stroke-dasharray="3 3" visibility="hidden"/>`;
+  s += `<rect id="hit" x="${ml}" y="0" width="${pw}" height="${H}" fill="transparent"/>`;
+  svg.innerHTML = s;
+
+  const tip = $('tip'), xh = $('xh');
+  const move = ev => {
+    if (!pts.length) return;
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width;
+    let best = pts[0]; for (const p of pts) if (Math.abs(X(p.d)-mx) < Math.abs(X(best.d)-mx)) best = p;
+    const x = X(best.d);
+    xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility','visible');
+    tip.style.display = 'block'; tip.style.left = (x * r.width / W) + 'px'; tip.style.top = (Y(best.v) * r.height / H) + 'px';
+    const f = D.days[best.d]?.flow;
+    tip.textContent = `${fmt(best.d)}　${best.v.toFixed(2)}℃${f ? '　生理' : ''}`;
+  };
+  const leave = () => { tip.style.display = 'none'; xh.setAttribute('visibility','hidden'); };
+  const hit = $('hit');
+  hit.onpointerdown = hit.onpointermove = move; hit.onpointerleave = leave;
+
+  // 表
+  const rows = pts.slice().reverse();
+  $('tempTable').innerHTML = rows.length ? '<table class="list"><tr><th>日付</th><th class="num">体温</th><th>出血</th></tr>' +
+    rows.map(p => `<tr><td>${fmtY(p.d)}</td><td class="num">${p.v.toFixed(2)}</td><td>${D.days[p.d].flow ? FLOW[D.days[p.d].flow] : ''}</td></tr>`).join('') + '</table>'
+    : '<p class="note">記録がありません。</p>';
+}
+
+/* ============ ピル ============ */
+let pillCur = null;
+$('pillAddBtn').onclick = () => openPill(null);
+$('fPreset').querySelectorAll('button').forEach(b => b.onclick = () => { $('fActive').value = b.dataset.a; $('fBreak').value = b.dataset.b; });
+let pillResv = false;   // 「予約した」から開いたか
+function openPill(id, resv){
+  pillCur = id; pillResv = !!resv; const p = D.pills.find(x => x.id === id) || {};
+  $('pillDlgTitle').textContent = resv ? '予約した来院日を入れる' : id ? '薬の情報を直す' : '薬を登録';
+  $('fSheets').value = p.sheets ?? 3;
+  $('fName').value = p.name || ''; $('fHosp').value = p.hosp || '';
+  $('fStart').value = p.start || todayStr(); $('fTime').value = p.time || '21:00';
+  $('fActive').value = p.active ?? 21; $('fBreak').value = p.brk ?? 7;
+  $('fVisit').value = p.visit || ''; $('fEnd').value = p.end || ''; $('fMemo').value = p.memo || '';
+  $('pillDel').style.visibility = id && !resv ? 'visible' : 'hidden';
+  $('pillDlg').showModal();
+  if (resv) setTimeout(() => { $('fVisit').scrollIntoView({block:'center'}); $('fVisit').focus(); }, 50);
+}
+$('pillSave').onclick = () => {
+  const a = parseInt($('fActive').value), b = parseInt($('fBreak').value);
+  if (!$('fStart').value){ toast('飲み始めた日を入れてください'); return; }
+  if (!(a >= 1)){ toast('服用日数を入れてください'); return; }
+  const p = {
+    id: pillCur || ('p' + Date.now().toString(36)),
+    name: $('fName').value.trim(), hosp: $('fHosp').value.trim(), start: $('fStart').value, time: $('fTime').value,
+    active: a, brk: isNaN(b) ? 0 : Math.max(0,b), visit: $('fVisit').value, end: $('fEnd').value, memo: $('fMemo').value.trim(),
+    sheets: Math.max(1, parseInt($('fSheets').value) || 3),
+  };
+  const i = D.pills.findIndex(x => x.id === pillCur);
+  if (i >= 0 && D.pills[i].ackSheet) p.ackSheet = D.pills[i].ackSheet;
+  if (pillResv){ const s = pillState(p, todayStr()); if (s) p.ackSheet = s.sheet; }   // 日付を入れなくても「予約した」扱いにする
+  if (i >= 0) D.pills[i] = p; else D.pills.push(p);
+  save(); $('pillDlg').close(); toast('保存しました'); renderAll();
+};
+$('pillDel').onclick = () => {
+  const p = D.pills.find(x => x.id === pillCur);
+  if (!confirm(`「${p.name||'ピル'}」を削除しますか？\n（やめただけなら「飲むのをやめた日」を入れると履歴が残ります）`)) return;
+  D.pills = D.pills.filter(x => x.id !== pillCur); save(); $('pillDlg').close(); renderAll();
+};
+function renderPills(){
+  const today = todayStr();
+  if (!D.pills.length){ $('pillList').innerHTML = '<div class="card"><p class="note">登録された薬はありません。</p></div>'; return; }
+  const list = D.pills.slice().sort((a,b) => (!!a.end && a.end < today) - (!!b.end && b.end < today) || (a.start < b.start ? 1 : -1));
+  $('pillList').innerHTML = list.map(p => {
+    const s = pillState(p, today), ended = p.end && p.end < today;
+    const taken = dayRec(today).pills?.[p.id];
+    // 飲んだ記録の集計（直近の服用日30日分）
+    const {need, got} = adherence(p, today);
+    let stat = '';
+    if (ended) stat = `<span class="badge">${fmt(p.end)}でやめた</span>`;
+    else if (!s) stat = `<span class="badge">${fmt(p.start)}から開始予定</span>`;
+    else if (s.phase==='active') stat = `<span class="badge">${s.sheet}シート目　服用${s.day}日目／${s.of}日</span>`;
+    else stat = `<span class="badge brk">休薬${s.day}日目／${s.of}日</span>`;
+    if (!ended && reserveDue(p, today)) stat += ` <span class="badge brk">📅 病院の予約をしましょう</span>`;
+    return `<div class="card pillcard ${ended?'ended':''}">
+      <div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(p.name||'（名前なし）')}</b><button class="small" data-edit="${p.id}">直す</button></div>
+      <div style="margin:6px 0">${stat}</div>
+      <table class="list">
+        <tr><th>病院</th><td>${esc(p.hosp)||'－'}</td></tr>
+        <tr><th>飲み始めた日</th><td>${fmtY(p.start)}</td></tr>
+        <tr><th>飲む時刻</th><td>${esc(p.time)||'－'}</td></tr>
+        <tr><th>飲み方</th><td>${p.active}日服用${+p.brk ? '＋休薬'+p.brk+'日' : '（休薬なし）'}</td></tr>
+        <tr><th>受診の間隔</th><td>${+p.sheets || 3}シートごと（${+p.sheets || 3}シート目で予約のお知らせ）</td></tr>
+        ${s && s.phase==='active' && s.nextBreak ? `<tr><th>次の休薬</th><td>${fmt(s.nextBreak)}〜${fmt(addDays(s.nextBreak, +p.brk-1))}</td></tr>` : ''}
+        ${s && s.phase==='break' ? `<tr><th>次のシート</th><td>${fmt(s.resume)}から</td></tr>` : ''}
+        <tr><th>次回の来院</th><td>${p.visit ? fmtY(p.visit) + (p.visit >= today ? `（あと${diff(today,p.visit)}日）` : '　<span style="color:var(--warn)">日付を更新してください</span>') : '－'}</td></tr>
+        ${need && !ended ? `<tr><th>飲んだ記録</th><td>直近30日の服用日 ${need}日中 ${got}日</td></tr>` : ''}
+        ${p.memo ? `<tr><th>メモ</th><td>${esc(p.memo).replace(/\n/g,'<br>')}</td></tr>` : ''}
+      </table>
+      ${s && s.phase==='active' ? `<div class="row" style="margin-top:10px">${taken ? `<button class="small" data-untake="${p.id}">✓ 今日は飲んだ（取り消す）</button>` : `<button class="pillbtn" data-take="${p.id}">今日の分を飲んだ</button>`}</div>` : ''}
+    </div>`;
+  }).join('');
+  $('pillList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openPill(b.dataset.edit));
+  $('pillList').querySelectorAll('[data-take]').forEach(b => b.onclick = () => setTaken(today, b.dataset.take, true));
+  $('pillList').querySelectorAll('[data-untake]').forEach(b => b.onclick = () => setTaken(today, b.dataset.untake, false));
+}
+
+/* ============ 設定・書き出し ============ */
+function renderSettings(){
+  $('setCycle').value = D.settings.cycle; $('setPeriod').value = D.settings.period; $('setLuteal').value = D.settings.luteal;
+  const ds = Object.keys(D.days).sort();
+  $('lastBackup').textContent = (ds.length ? `保存中の記録：${fmtY(ds[0])}〜 ${ds.length}日分・生理${bleeds().length}回分。` : '') +
+    (D.meta.lastBackup ? '前回のバックアップ：' + fmtY(D.meta.lastBackup) : 'まだバックアップしていません。');
+  if (navigator.storage && navigator.storage.persisted)
+    navigator.storage.persisted().then(p => $('persistNote').textContent = p ? '保存領域：消えにくい設定になっています。' : '保存領域：通常（スマホの空きが少ないと消される場合があります。ホーム画面に追加すると消えにくくなります）。');
+}
+$('setSave').onclick = () => {
+  const c = parseInt($('setCycle').value), p = parseInt($('setPeriod').value), l = parseInt($('setLuteal').value);
+  if (!(c>=15&&c<=60) || !(p>=1&&p<=14) || !(l>=10&&l<=16)){ toast('数値の範囲を確認してください'); return; }
+  D.settings = {cycle:c, period:p, luteal:l}; save(); toast('保存しました');
+};
+function download(name, text, type){
+  const blob = new Blob([text], {type});
+  const file = new File([blob], name, {type});
+  if (navigator.canShare && navigator.canShare({files:[file]}) && confirm('共有メニューから保存先（Googleドライブなど）を選びますか？\n「キャンセル」でダウンロードフォルダに保存します。')){
+    return navigator.share({files:[file], title:name}).then(() => true).catch(() => false);
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return Promise.resolve(true);
+}
+const stamp = () => todayStr().replace(/-/g,'');
+$('expJson').onclick = () => {
+  download(`つきのひ_バックアップ_${stamp()}.json`, JSON.stringify(D, null, 1), 'application/json').then(ok => {
+    if (ok){ D.meta.lastBackup = todayStr(); save(); renderSettings(); toast('書き出しました'); }
+  });
+};
+$('expCsv').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const names = Object.fromEntries(D.pills.map(p => [p.id, p.name || 'ピル']));
+  let csv = '日付,ピル服用中,出血,出血の種類,痛み,体調・気分・副作用,受診が必要な症状,基礎体温,飲んだ薬,メモ\r\n';
+  for (const d of Object.keys(D.days).sort()){
+    const r = D.days[d], pm = pillOn(d);
+    csv += [d, pm ? '○' : '', r.flow ? FLOW[r.flow] : '', r.flow ? (pm ? BTYPE[r.btype||'i'] : '生理') : '',
+      r.pain ? PAIN[r.pain] : '', q((r.sym||[]).join('・')), q((r.danger||[]).join('・')), r.temp ?? '',
+      q(Object.keys(r.pills||{}).map(k => names[k] || k).join('・')), q(r.memo)].join(',') + '\r\n';
+  }
+  download(`つきのひ_記録_${stamp()}.csv`, '﻿' + csv, 'text/csv').then(ok => ok && toast('書き出しました'));
+};
+$('impBtn').onclick = () => $('impFile').click();
+$('impFile').onchange = async () => {
+  const f = $('impFile').files[0]; $('impFile').value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || typeof d.days !== 'object') throw 0;
+    const n = Object.keys(d.days).length;
+    if (!confirm(`${n}日分の記録が入っています。\n今のデータを、このバックアップで置き換えますか？`)) return;
+    D = normalize(d); save(); toast('読み込みました'); renderAll();
+  } catch(e){ alert('このファイルは読み込めませんでした（つきのひのバックアップ .json を選んでください）'); }
+};
+$('wipe').onclick = () => {
+  if (!confirm('すべての記録と薬の情報を消します。元に戻せません。\n先にバックアップを書き出しましたか？')) return;
+  if (!confirm('本当に消しますか？')) return;
+  D = normalize({}); save(); toast('消しました'); renderAll();
+};
+
+/* ============ 起動 ============ */
+renderAll();
+(async () => {
+  const ls = localStorage.getItem(KEY);
+  if (ls) { IDB.put(ls); return; }                      // ふだん：控えを最新にしておく
+  const bk = await IDB.get();                            // localStorage が消えていたら控えから戻す
+  if (bk) { try { const d = normalize(JSON.parse(bk)); if (Object.keys(d.days).length || d.pills.length){ D = d; save(); renderAll(); toast('控えから記録を戻しました'); } } catch(e){} }
+})();
+setInterval(() => { if (curTab==='home' && !document.querySelector('dialog[open]')) renderHome(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.querySelector('dialog[open]')) renderAll(); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
